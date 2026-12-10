@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel route</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #1c2530; display: flex; height: 100vh; }
+    aside { width: 330px; padding: 20px; overflow-y: auto; box-sizing: border-box; }
+    #map { flex: 1; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .total { font-size: 28px; font-weight: 600; }
+    .muted { color: #66727f; }
+    ol { padding-left: 20px; }
+    li { margin-bottom: 10px; }
+    @media (max-width: 700px) { body { flex-direction: column; } aside { width: 100%; max-height: 45vh; } }
+  </style>
+</head>
+<body>
+{% if error %}
+  <aside><h1>Can't plan this trip</h1><p>{{ error }}</p></aside>
+{% else %}
+  <aside>
+    <h1>{{ plan.start.label }} to {{ plan.finish.label }}</h1>
+    <div class="total">${{ plan.total_fuel_cost|floatformat:2 }}</div>
+    <div class="muted">{{ plan.distance_miles }} miles · {{ plan.total_gallons }} gallons bought</div>
+    {% for note in plan.notes %}<p class="muted">{{ note }}</p>{% endfor %}
+    <ol>
+      {% for stop in plan.fuel_stops %}
+        <li>
+          <strong>{{ stop.name }}</strong><br>
+          {{ stop.city }}, {{ stop.state }} · mile {{ stop.mile }}<br>
+          {{ stop.gallons }} gal at ${{ stop.price_per_gallon }} = ${{ stop.cost|floatformat:2 }}
+        </li>
+      {% empty %}
+        <li>No fuel stop needed.</li>
+      {% endfor %}
+    </ol>
+  </aside>
+  <div id="map"></div>
+  {{ plan|json_script:"plan" }}
+  <script>
+    const plan = JSON.parse(document.getElementById("plan").textContent);
+    const map = L.map("map");
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+    const line = L.geoJSON(plan.route, { style: { color: "#1f6feb", weight: 4 } }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [30, 30] });
+    for (const [end, color] of [[plan.start, "#1a7f37"], [plan.finish, "#cf222e"]]) {
+      L.circleMarker([end.lat, end.lon], { radius: 8, color, fillOpacity: 1 }).bindTooltip(end.label).addTo(map);
+    }
+    plan.fuel_stops.forEach((stop, i) => {
+      // Built as text, not HTML: station names come from a data file.
+      const label = document.createElement("div");
+      label.textContent = `${i + 1}. ${stop.name}, ${stop.city}, ${stop.state}: ${stop.gallons} gal at $${stop.price_per_gallon}`;
+      L.marker([stop.lat, stop.lon]).bindPopup(label).addTo(map);
+    });
+  </script>
+{% endif %}
+</body>
+</html>
