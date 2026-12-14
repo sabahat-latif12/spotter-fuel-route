@@ -109,7 +109,6 @@ TRUCK_RANGE_MILES = 500
 TRUCK_MPG = 10
 CORRIDOR_MILES = 10  # how far from the route a station may be
 ORIGIN_AREA_MILES = 25  # stations this close to the start can be used before setting off
-ORIGIN_FALLBACK_MILES = TRUCK_RANGE_MILES  # if there are none, use the price at the nearest one up to here
 MIN_SAVING_PER_STOP = 5  # dollars: skip a fuel stop that saves less than this
 
 # Routing API (free, no key needed)

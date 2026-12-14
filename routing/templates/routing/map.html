@@ -26,6 +26,7 @@
     <h1>{{ plan.start.label }} to {{ plan.finish.label }}</h1>
     <div class="total">${{ plan.total_fuel_cost|floatformat:2 }}</div>
     <div class="muted">{{ plan.distance_miles }} miles · {{ plan.total_gallons }} gallons bought</div>
+    {% if plan.lowest_possible_cost < plan.total_fuel_cost %}<div class="muted">Cheapest possible, with more stops: ${{ plan.lowest_possible_cost|floatformat:2 }}</div>{% endif %}
     {% for note in plan.notes %}<p class="muted">{{ note }}</p>{% endfor %}
     <ol>
       {% for stop in plan.fuel_stops %}

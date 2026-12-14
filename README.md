@@ -36,7 +36,8 @@ Shortened reply:
 {
   "map_url": "http://localhost:8000/map/?start=New+York%2C+NY&finish=Los+Angeles%2C+CA&start_gallons=0.0",
   "distance_miles": 2810.5,
-  "total_fuel_cost": 858.45,
+  "total_fuel_cost": 858.44,
+  "lowest_possible_cost": 852.52,
   "fuel_stops": [
     {"name": "BOLLA MARKET", "city": "Elizabeth", "state": "NJ", "mile": 0.0,
      "price_per_gallon": 3.099, "gallons": 7.21, "cost": 22.35}
@@ -74,7 +75,16 @@ This gives the lowest possible fuel cost. The tests check it against a brute-for
 random trips.
 
 The cheapest plan on paper also stops for a fraction of a gallon to save a few cents, which no driver
-would do. So a second step drops any stop that saves less than $5.
+would do. So a second step drops any stop that saves less than $5. New York to Los Angeles then needs
+8 stops instead of 21, for about $6 more. The reply shows both totals (`total_fuel_cost` and
+`lowest_possible_cost`) and says what skipping stops cost in `notes`.
+
+### Where the trip starts
+
+The truck starts empty and fills up at the cheapest station within 25 miles of the start. Some big
+cities, like San Francisco and Houston, have no station in the price file. Then the truck leaves with
+just enough fuel to reach the first station on the route, and that fuel is charged at that station's
+price (`starting_fuel`). So the total always covers the whole trip.
 
 ### Speed
 
@@ -90,14 +100,15 @@ single matrix multiplication.
   saved in this repo. All 6,626 US stations get a location.
 - **Duplicates.** 8,151 rows but 6,738 stations. I keep the lowest price for each one.
 - **Canada.** 112 stations are Canadian, so they are skipped.
-- **Missing cities.** Some big cities, like Houston and San Francisco, have no station nearby. If the
-  trip starts in one, the first fill-up uses the price at the nearest station, and the reply says so
-  in `notes`.
+- **Missing cities.** Some big cities, like Houston and San Francisco, have no station nearby. See
+  "Where the trip starts" above.
 
 ## Limits
 
 - A station can be a few miles from where the map shows it, because it is placed by city.
-- The drive off the highway to a station isn't added to the distance.
+- The drive off the highway to a station isn't added to the distance or the cost. Each stop shows an
+  estimate (`detour_miles`, there and back), and the reply adds them up. Coast to coast it is about 60
+  miles, roughly 2% extra fuel.
 - OSRM gives car routes. It doesn't know about low bridges or truck-only rules.
 
 In production I would geocode the exact addresses, use a truck routing service, and store the cache in

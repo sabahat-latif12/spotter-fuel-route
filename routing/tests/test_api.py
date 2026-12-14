@@ -87,6 +87,22 @@ class RouteApiTests(TestCase):
         self.get.side_effect = requests.Timeout
         self.assertEqual(self.plan().status_code, 502)
 
+    def test_start_far_from_any_station(self):
+        # Move the start station away: the truck must leave with enough fuel to reach Stop 2,
+        # about 207 miles away, and that fuel is charged at Stop 2's price.
+        FuelStation.objects.filter(opis_id=1).delete()
+        data = self.plan().json()
+        self.assertEqual([s["name"] for s in data["fuel_stops"]], ["Stop 2"])
+        self.assertAlmostEqual(data["starting_fuel"]["gallons"], 20.7, delta=0.1)
+        self.assertEqual(data["starting_fuel"]["price_per_gallon"], 3.0)
+        self.assertAlmostEqual(data["total_fuel_cost"], 69.09 * 3.0, delta=0.5)
+        self.assertTrue(data["notes"])
+
+    def test_reports_the_lowest_possible_cost(self):
+        data = self.plan().json()
+        self.assertLessEqual(data["lowest_possible_cost"], data["total_fuel_cost"])
+        self.assertEqual(data["detour_miles"], 0)
+
     def test_map_page(self):
         response = self.client.get("/map/", {"start": "West Town, KS", "finish": "East Town, KS"})
         self.assertContains(response, "Stop 2")
